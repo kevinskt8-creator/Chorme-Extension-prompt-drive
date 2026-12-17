@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt DRIVE</title>
+  <link rel="stylesheet" href="app/styles/main.css">
+  <link rel="stylesheet" href="app/styles/components.css">
+  <link rel="stylesheet" href="app/styles/responsive.css">
+</head>
+<body class="app">
+
+  <!-- =========================
+       Header
+  ========================= -->
+  <header class="app-header">
+    <div class="app-header__brand">
+      <div class="app-header__logo" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="8" fill="#2563EB"/>
+          <path d="M9 11C9 9.89543 9.89543 9 11 9H14.5858C15.1162 9 15.6249 9.21071 16 9.58579L17.4142 11H21C22.1046 11 23 11.8954 23 13V21C23 22.1046 22.1046 23 21 23H11C9.89543 23 9 22.1046 9 21V11Z" fill="white"/>
+        </svg>
+      </div>
+      <h1 class="app-header__title">Prompt DRIVE</h1>
+    </div>
+
+    <div class="app-header__actions">
+      <button
+        type="button"
+        id="btnCreateFolder"
+        class="btn btn--secondary btn--sm"
+        data-action="open-create-folder"
+        data-testid="btn-create-folder"
+        title="Criar nova pasta"
+        aria-label="Criar nova pasta"
+      >
+        + pasta
+      </button>
+
+      <button
+        type="button"
+        id="btnCreatePrompt"
+        class="btn btn--primary btn--sm"
+        data-action="open-create-prompt"
+        data-testid="btn-create-prompt"
+        title="Criar novo prompt"
+        aria-label="Criar novo prompt"
+      >
+        + prompt
+      </button>
+
+      <button
+        type="button"
+        id="btnImportFolder"
+        class="btn btn--secondary btn--sm is-hidden"
+        data-action="open-import-folder"
+        data-testid="btn-import-folder"
+        title="Importar pasta JSON (Premium)"
+        aria-label="Importar pasta JSON"
+      >
+        Importar
+      </button>
+
+      <button
+        type="button"
+        id="btnLicenseKey"
+        class="btn btn--icon"
+        data-action="open-license-dialog"
+        data-testid="btn-license-key"
+        aria-label="Ativar Serial Key"
+      >
+        🔑
+      </button>
+
+      <span
+        id="promptCounter"
+        class="counter-badge"
+        data-testid="prompt-counter"
+        aria-live="polite"
+      >
+        0 / 5
+      </span>
+    </div>
+  </header>
+
+  <!-- =========================
+       Main Content
+  ========================= -->
+  <main id="mainContent" class="app-main">
+    <section id="foldersContainer" class="folders-list" aria-label="Pastas de prompts">
+      <!-- Conteúdo renderizado dinamicamente via render.js -->
+    </section>
+  </main>
+
+  <!-- =========================
+       Footer
+  ========================= -->
+  <footer class="app-footer">
+    <span class="app-footer__label">Plano atual:</span>
+    <span id="userPlanBadge" class="plan-badge plan-badge--free" data-testid="user-plan-badge">Free</span>
+  </footer>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- =========================
+       Dialogs
+  ========================= -->
+
+  <!-- Create Folder Dialog -->
+  <dialog id="folderDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="folderDialogTitle" data-dialog="folderDialog">
+    <form id="folderForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="folderDialogTitle" class="modal__title">Nova Pasta</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="folderDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <div class="form-group">
+          <label for="folderNameInput" class="form-label">Nome da pasta</label>
+          <input type="text" id="folderNameInput" class="form-input" placeholder="Ex: Marketing" required autocomplete="off">
+          <span id="folderNameError" class="form-error" role="alert"></span>
+        </div>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="folderDialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Criar Pasta</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Edit Folder Dialog -->
+  <dialog id="editFolderDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="editFolderDialogTitle" data-dialog="editFolderDialog">
+    <form id="editFolderForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="editFolderDialogTitle" class="modal__title">Editar Pasta</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="editFolderDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <input type="hidden" id="editFolderIdInput">
+        <div class="form-group">
+          <label for="editFolderNameInput" class="form-label">Nome da pasta</label>
+          <input type="text" id="editFolderNameInput" class="form-input" required autocomplete="off">
+          <span id="editFolderNameError" class="form-error" role="alert"></span>
+        </div>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="editFolderDialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Delete Folder Dialog -->
+  <dialog id="deleteFolderDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="deleteFolderDialogTitle" data-dialog="deleteFolderDialog">
+    <form id="deleteFolderForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="deleteFolderDialogTitle" class="modal__title">Excluir Pasta</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="deleteFolderDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <input type="hidden" id="deleteFolderIdInput">
+        <div class="delete-folder-summary">
+          <span class="delete-folder-summary__icon" aria-hidden="true">📁</span>
+          <strong id="deleteFolderNameDisplay" class="delete-folder-summary__name"></strong>
+        </div>
+        <p class="modal__warning">
+          Atenção: esta ação excluirá permanentemente a pasta e todos os prompts contidos nela.
+        </p>
+        <div class="form-group">
+          <label for="deleteFolderConfirmInput" class="form-label">Digite o nome da pasta exatamente igual para confirmar:</label>
+          <input type="text" id="deleteFolderConfirmInput" class="form-input" placeholder="Nome da pasta" required autocomplete="off">
+          <span id="deleteFolderError" class="form-error" role="alert"></span>
+        </div>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="deleteFolderDialog">Cancelar</button>
+        <button type="submit" class="btn btn--danger">Excluir Pasta</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Create Prompt Dialog -->
+  <dialog id="promptDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="promptDialogTitle" data-dialog="promptDialog">
+    <form id="promptForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="promptDialogTitle" class="modal__title">Novo Prompt</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="promptDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <div class="form-group">
+          <label for="promptFolderSelect" class="form-label">Pasta</label>
+          <select id="promptFolderSelect" class="form-input" required></select>
+          <span id="promptFolderError" class="form-error" role="alert"></span>
+        </div>
+        <div class="form-group">
+          <label for="promptNameInput" class="form-label">Nome do prompt</label>
+          <input type="text" id="promptNameInput" class="form-input" placeholder="Ex: Post para Redes Sociais" required autocomplete="off">
+          <span id="promptNameError" class="form-error" role="alert"></span>
+        </div>
+        <div class="form-group">
+          <label for="promptContentInput" class="form-label">Conteúdo</label>
+          <textarea id="promptContentInput" class="form-textarea" rows="5" placeholder="Escreva seu prompt aqui..." required></textarea>
+          <span id="promptContentError" class="form-error" role="alert"></span>
+        </div>
+        <div class="form-tip">
+          💡 <strong>Dica:</strong> Use variáveis no formato <code>[nome]</code> para tornar seus prompts mais flexíveis e reutilizáveis. Exemplo: 'Crie um post sobre [tema] para [plataforma]'
+        </div>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="promptDialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Criar Prompt</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Edit Prompt Dialog -->
+  <dialog id="promptEditDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="promptEditDialogTitle" data-dialog="promptEditDialog">
+    <form id="promptEditForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="promptEditDialogTitle" class="modal__title">Editar Prompt</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="promptEditDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <input type="hidden" id="editPromptIdInput">
+        <div class="form-group">
+          <label for="editPromptFolderSelect" class="form-label">Pasta</label>
+          <select id="editPromptFolderSelect" class="form-input" required></select>
+          <span id="editPromptFolderError" class="form-error" role="alert"></span>
+        </div>
+        <div class="form-group">
+          <label for="editPromptNameInput" class="form-label">Nome do prompt</label>
+          <input type="text" id="editPromptNameInput" class="form-input" required autocomplete="off">
+          <span id="editPromptNameError" class="form-error" role="alert"></span>
+        </div>
+        <div class="form-group">
+          <label for="editPromptContentInput" class="form-label">Conteúdo</label>
+          <textarea id="editPromptContentInput" class="form-textarea" rows="5" required></textarea>
+          <span id="editPromptContentError" class="form-error" role="alert"></span>
+        </div>
+        <div class="form-tip">
+          💡 <strong>Dica:</strong> Use variáveis no formato <code>[nome]</code> para tornar seus prompts mais flexíveis e reutilizáveis. Exemplo: 'Crie um post sobre [tema] para [plataforma]'
+        </div>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="promptEditDialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Salvar Alterações</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Confirm Delete Prompt Dialog -->
+  <dialog id="confirmDeletePromptDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmDeletePromptTitle" data-dialog="confirmDeletePromptDialog">
+    <form id="confirmDeletePromptForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="confirmDeletePromptTitle" class="modal__title">Excluir Prompt</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="confirmDeletePromptDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <input type="hidden" id="deletePromptIdInput">
+        <p class="modal__text">Tem certeza que deseja excluir o prompt <strong id="deletePromptNameDisplay"></strong>?</p>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="confirmDeletePromptDialog">Cancelar</button>
+        <button type="submit" class="btn btn--danger">Excluir</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- License Key Dialog -->
+  <dialog id="licenseDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="licenseDialogTitle" data-dialog="licenseDialog">
+    <form id="licenseForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="licenseDialogTitle" class="modal__title">Ativar Premium</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="licenseDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <div class="form-group">
+          <label for="licenseKeyInput" class="form-label">Serial Key</label>
+          <input type="text" id="licenseKeyInput" class="form-input" placeholder="Insira sua chave de ativação" required autocomplete="off">
+          <span id="licenseKeyError" class="form-error" role="alert"></span>
+        </div>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="licenseDialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Ativar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Import Folder Dialog -->
+  <dialog id="importDialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="importDialogTitle" data-dialog="importDialog">
+    <form id="importForm" class="modal__form" novalidate>
+      <header class="modal__header">
+        <h2 id="importDialogTitle" class="modal__title">Importar Pasta (JSON)</h2>
+        <button type="button" class="btn btn--icon modal__close" data-action="close-dialog" data-target="importDialog" aria-label="Fechar modal">✕</button>
+      </header>
+      <div class="modal__body">
+        <div class="form-group">
+          <label for="importFileInput" class="form-label">Arquivo JSON</label>
+          <input type="file" id="importFileInput" class="form-input" accept=".json,application/json">
+        </div>
+        <div class="form-group">
+          <label for="importJsonInput" class="form-label">Ou cole o JSON aqui</label>
+          <textarea id="importJsonInput" class="form-textarea" rows="6" placeholder='{"folder": {"name": "..."}, "prompts": [...]}'></textarea>
+          <span id="importJsonError" class="form-error" role="alert"></span>
+        </div>
+      </div>
+      <footer class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-action="close-dialog" data-target="importDialog">Cancelar</button>
+        <button type="submit" class="btn btn--primary">Importar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Scripts -->
+  <script src="app/scripts/constants.js"></script>
+  <script src="app/scripts/states.js"></script>
+  <script src="app/scripts/service.js"></script>
+  <script src="app/scripts/api.js"></script>
+  <script src="app/scripts/render.js"></script>
+  <script src="app/scripts/engine.js"></script>
+  <script src="app/scripts/app.js"></script>
+</body>
+</html>

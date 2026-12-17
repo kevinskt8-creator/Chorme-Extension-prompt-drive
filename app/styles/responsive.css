@@ -1,0 +1,24 @@
+/* =========================
+   Responsive Breakpoints
+========================= */
+@media (min-width: 320px) {
+  .app-header {
+    padding: 10px 12px;
+  }
+}
+
+@media (min-width: 768px) {
+  .app-main {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 16px 20px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-main {
+    max-width: 960px;
+    padding: 20px 24px;
+  }
+}
